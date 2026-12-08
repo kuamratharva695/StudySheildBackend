@@ -1,0 +1,214 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(auto()) @map("_id") @db.ObjectId
+  name         String
+  email        String   @unique
+  passwordHash String
+  photo        String   @default("")
+  fcmToken     String?
+  createdAt    DateTime @default(now())
+
+  sessions     FocusSession[]
+  blocklist    Blocklist?
+  schedules    Schedule[]
+  roomMembers  RoomMember[]
+  rooms        Room[]
+  subscription Subscription?
+  payments     Payment[]
+  onboarding   Onboarding?
+  settings     Settings?
+  strictLock   StrictLock?
+  blockedLogs  BlockedLog[]
+  milestones   Milestone[]
+  giftClaim    GiftClaim?
+
+  @@map("users")
+}
+
+model FocusSession {
+  id              String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId          String   @db.ObjectId
+  mode            String
+  duration        Int
+  focusSeconds    Int      @default(0)
+  strictLock      Boolean  @default(false)
+  emergencyUnlock Boolean  @default(false)
+  createdAt       DateTime @default(now())
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("focus_sessions")
+}
+
+model Blocklist {
+  id                String  @id @default(auto()) @map("_id") @db.ObjectId
+  userId            String  @unique @db.ObjectId
+  appsJson          Json
+  reelsBlock        Boolean @default(false)
+  websiteBlock      Boolean @default(false)
+  notificationBlock Boolean @default(false)
+  extraJson         Json
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("blocklists")
+}
+
+model Schedule {
+  id              String @id @default(auto()) @map("_id") @db.ObjectId
+  userId          String @db.ObjectId
+  day             Int
+  startTime       String
+  endTime         String
+  repeat          String @default("weekly")
+  blockedAppsJson Json
+  user            User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("schedules")
+}
+
+model Room {
+  id        String       @id @default(auto()) @map("_id") @db.ObjectId
+  name      String
+  creatorId String       @db.ObjectId
+  isLive    Boolean      @default(true)
+  duration  Int
+  startedAt DateTime     @default(now())
+  createdAt DateTime     @default(now())
+  creator   User         @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  members   RoomMember[]
+
+  @@map("rooms")
+}
+
+model RoomMember {
+  id       String   @id @default(auto()) @map("_id") @db.ObjectId
+  roomId   String   @db.ObjectId
+  userId   String   @db.ObjectId
+  joinedAt DateTime @default(now())
+  room     Room     @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([roomId, userId])
+  @@map("room_members")
+}
+
+model Subscription {
+  id        String    @id @default(auto()) @map("_id") @db.ObjectId
+  userId    String    @unique @db.ObjectId
+  plan      String
+  status    String    @default("active")
+  expiry    DateTime?
+  paymentId String?
+  autoPay   Boolean   @default(false)
+  cancelledAt DateTime?
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("subscriptions")
+}
+
+model Payment {
+  id               String  @id @default(auto()) @map("_id") @db.ObjectId
+  userId           String  @db.ObjectId
+  orderId          String  @unique
+  txnid            String  @unique
+  plan             String
+  amount           Int
+  gateway          String  @default("payu")
+  status           String  @default("pending")
+  gatewayPaymentId String?
+  user             User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("payments")
+}
+
+model Onboarding {
+  id             String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId         String   @unique @db.ObjectId
+  hear           String?
+  exam           String?
+  distraction    String?
+  screenTime     String?
+  phoneProblems  String?
+  remember       String?
+  studyGoal      String?
+  schedule       String?
+  studyTime      Int?
+  completed      Boolean  @default(false)
+  updatedAt      DateTime @updatedAt
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("onboarding")
+}
+
+model Settings {
+  id                  String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId              String   @unique @db.ObjectId
+  strictLock          Boolean  @default(false)
+  blockApps           Boolean  @default(true)
+  blockNotifications  Boolean  @default(false)
+  studySchedule       Boolean  @default(false)
+  youtubeStudyMode    Boolean  @default(false)
+  internetProtection  Boolean  @default(false)
+  uninstallProtection Boolean  @default(false)
+  sound               Boolean  @default(true)
+  updatedAt           DateTime @updatedAt
+  user                User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("settings")
+}
+
+model StrictLock {
+  id        String    @id @default(auto()) @map("_id") @db.ObjectId
+  userId    String    @unique @db.ObjectId
+  active    Boolean   @default(false)
+  sessionId String?
+  startedAt DateTime?
+  endsAt    DateTime?
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("strict_locks")
+}
+
+model BlockedLog {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId      String   @db.ObjectId
+  packageName String
+  appName     String
+  reason      String   @default("")
+  action      String   @default("blocked")
+  createdAt   DateTime @default(now())
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("blocked_logs")
+}
+
+model Milestone {
+  id         String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId     String   @db.ObjectId
+  key        String
+  unlockedAt DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, key])
+  @@map("milestones")
+}
+
+model GiftClaim {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId    String   @unique @db.ObjectId
+  reward    String   @default("gift_box")
+  claimedAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("gift_claims")
+}
