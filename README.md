@@ -16,7 +16,7 @@
 - Flutter `.env`: `API_BASE_URL=http://<PC-LAN-IP>:3000/api` (emulator: `http://10.0.2.2:3000/api`)
 
 ## Endpoints (JSON; `Authorization: Bearer <token>` except register/login/google/health)
-1. **Auth:** POST /auth/register, /auth/login, /auth/google | GET /auth/me | GET,PUT /user/profile (signup name) | PUT /user/fcm-token | DELETE /user
+1. **Auth:** POST /auth/register, /auth/login, /auth/google, /auth/guest {deviceId} (Skip & continue) | GET /auth/me | GET,PUT /user/profile (signup name) | PUT /user/fcm-token | DELETE /user
 2. **Onboarding:** POST /onboarding/save (partial, merges: hear, exam, distraction, screenTime, phoneProblems, remember, studyGoal, schedule, studyTime, completed) | GET /onboarding
 3. **Focus timer:** POST /focus/start, /focus/end | GET /focus/history, /focus/stats
 4. **Strict Lock:** POST /strict-lock/on {sessionId} | POST /strict-lock/off {emergency} (403 until the timer ends; emergency allowed) | GET /strict-lock/status
@@ -25,7 +25,7 @@
 7. **Block apps:** GET /blocklist/catalog (Moj, Facebook, Reddit, Snapchat, YouTube) | POST /blocklist/save | GET /blocklist/get
 8. **Achievements:** GET /achievements (streak, totalFocusSeconds, focusScore, milestones, todayBlocks, latestMinutes)
 9. **Gift:** POST /gift/claim (idempotent) | GET /gift/status
-10. **Settings:** GET,PUT /settings (strictLock, blockApps, blockNotifications, studySchedule, youtubeStudyMode, internetProtection, uninstallProtection, sound). Changing Strict Lock / Uninstall Protection OFF is rejected while a strict timer runs.
+10. **Settings:** GET,PUT /settings (strictLock, blockApps, blockNotifications, studySchedule, youtubeStudyMode, internetProtection, uninstallProtection, sound, blockSplitScreen, blockFloatingWindow). Changing Strict Lock / Uninstall Protection OFF is rejected while a strict timer runs.
 11. **Milestone card:** GET /milestone/latest -> {name (signup name), minutes, focusScore}
 Also: schedules (/schedule/*), rooms (/rooms/*), /leaderboard, /notifications/send.
 Free-plan limits are OFF by default; set `ENFORCE_FREE_LIMITS=true` to enable them.
@@ -50,4 +50,3 @@ Server-side receipt verification is NOT bundled; verify returns 501 unless `ALLO
 - Streak = consecutive days with focus (ending today/yesterday) minus emergency unlocks inside that streak.
   Day boundary uses `STREAK_TZ_OFFSET_MIN` (default 330 = IST).
 - `ADMIN_EMAILS` (comma separated) may send notifications to other users.
-"# StudySheildBackend" 

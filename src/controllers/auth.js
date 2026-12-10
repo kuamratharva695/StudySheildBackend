@@ -12,6 +12,7 @@ const resp = (u) => ({ token: sign(u.id), user: publicUser(u) });
 
 const registerSchema = z.object({ name: z.string().trim().min(1).max(80), email: z.string().trim().toLowerCase().email().max(200), password: z.string().min(6).max(72) });
 const loginSchema = z.object({ email: z.string().trim().toLowerCase().email(), password: z.string().min(1).max(72) });
+const guestSchema = z.object({ deviceId: z.string().regex(/^[A-Za-z0-9_-]{10,100}$/) });
 const googleSchema = z.object({ idToken: z.string().min(10) });
 
 const register = asyncHandler(async (req, res) => {
@@ -42,9 +43,17 @@ const google = asyncHandler(async (req, res) => {
   res.json(resp(u));
 });
 
+// "Skip & continue": anonymous account tied to the phone's random device id (name "Hero")
+const guest = asyncHandler(async (req, res) => {
+  const email = `guest_${req.body.deviceId.toLowerCase()}@guest.studylock.app`;
+  let u = await prisma.user.findUnique({ where: { email } });
+  if (!u) u = await prisma.user.create({ data: { name: 'Hero', email, passwordHash: await bcrypt.hash(crypto.randomBytes(24).toString('hex'), 10) } });
+  res.json(resp(u));
+});
+
 const me = asyncHandler(async (req, res) => {
   const u = await prisma.user.findUnique({ where: { id: req.userId } });
   res.json({ user: publicUser(u) });
 });
 
-module.exports = { register, login, google, me, registerSchema, loginSchema, googleSchema };
+module.exports = { guest, guestSchema, register, login, google, me, registerSchema, loginSchema, googleSchema };

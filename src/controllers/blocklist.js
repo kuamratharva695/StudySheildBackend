@@ -6,7 +6,7 @@ const { blocklist, schedule } = require('../services/format');
 const { isPro } = require('../services/stats');
 
 const saveSchema = z.object({
-  apps: z.array(z.object({ packageName: z.string().min(1).max(200), name: z.string().max(200).optional(), limitMinutes: z.number().int().min(0).max(1440).optional().default(0) })).max(500),
+  apps: z.array(z.object({ packageName: z.string().min(1).max(200), name: z.string().max(200).optional(), limitMinutes: z.number().int().min(0).max(1440).optional().default(0), limitOnly: z.boolean().optional() })).max(500),
   reelsBlock: z.boolean().optional().default(false),
   websiteBlock: z.boolean().optional().default(false),
   notificationBlock: z.boolean().optional().default(false),

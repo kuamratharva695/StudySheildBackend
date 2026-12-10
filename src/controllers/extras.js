@@ -23,15 +23,15 @@ const getOnboarding = asyncHandler(async (req, res) => res.json(obShape(await pr
 
 // ---------- 10. Settings ----------
 const bool = z.boolean().optional();
-const settingsSchema = z.object({ strictLock: bool, blockApps: bool, blockNotifications: bool, studySchedule: bool, youtubeStudyMode: bool, internetProtection: bool, uninstallProtection: bool, sound: bool });
-const KEYS = ['strictLock', 'blockApps', 'blockNotifications', 'studySchedule', 'youtubeStudyMode', 'internetProtection', 'uninstallProtection', 'sound'];
-const DEF = { strictLock: false, blockApps: true, blockNotifications: false, studySchedule: false, youtubeStudyMode: false, internetProtection: false, uninstallProtection: false, sound: true };
+const settingsSchema = z.object({ strictLock: bool, blockApps: bool, blockNotifications: bool, studySchedule: bool, youtubeStudyMode: bool, internetProtection: bool, uninstallProtection: bool, sound: bool, blockSplitScreen: bool, blockFloatingWindow: bool });
+const KEYS = ['strictLock', 'blockApps', 'blockNotifications', 'studySchedule', 'youtubeStudyMode', 'internetProtection', 'uninstallProtection', 'sound', 'blockSplitScreen', 'blockFloatingWindow'];
+const DEF = { strictLock: false, blockApps: true, blockNotifications: false, studySchedule: false, youtubeStudyMode: false, internetProtection: false, uninstallProtection: false, sound: true, blockSplitScreen: false, blockFloatingWindow: false };
 const stShape = (s) => Object.fromEntries(KEYS.map((k) => [k, s ? s[k] : DEF[k]]));
 const getSettings = asyncHandler(async (req, res) => res.json(stShape(await prisma.settings.findUnique({ where: { userId: req.userId } }))));
 const saveSettings = asyncHandler(async (req, res) => {
   const data = Object.fromEntries(Object.entries(req.body).filter(([, v]) => v !== undefined));
   const lock = await prisma.strictLock.findUnique({ where: { userId: req.userId } });
-  if (lock && lock.active && lock.endsAt > new Date() && (data.strictLock === false || data.uninstallProtection === false)) {
+  if (lock && lock.active && lock.endsAt > new Date() && (data.strictLock === false || data.uninstallProtection === false || data.blockSplitScreen === false || data.blockFloatingWindow === false)) {
     throw new HttpError(403, 'Strict Lock is active. Settings are locked until the timer ends.');
   }
   const s = await prisma.settings.upsert({ where: { userId: req.userId }, update: data, create: { userId: req.userId, ...data } });

@@ -22,6 +22,7 @@ router.all('/payu/failure', (req, res) => res.type('html').send('<h3>Payment fai
 // Auth
 router.post('/auth/register', authLimiter, validate(A.registerSchema), A.register);
 router.post('/auth/login', authLimiter, validate(A.loginSchema), A.login);
+router.post('/auth/guest', authLimiter, validate(A.guestSchema), A.guest);
 router.post('/auth/google', authLimiter, validate(A.googleSchema), A.google);
 router.get('/auth/me', auth, A.me);
 
