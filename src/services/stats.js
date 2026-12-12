@@ -2,7 +2,10 @@ const prisma = require('../db');
 const config = require('../config');
 
 const DAY = 86400000;
+<<<<<<< HEAD
 const MIN_COUNT_SECONDS = 60; // sessions shorter than this are stored but not counted for streak / milestones / focus score
+=======
+>>>>>>> 3feda350acc954b87803260195aae795a5a6fc95
 const dayKey = (d) => new Date(d.getTime() + config.tzOffsetMin * 60000).toISOString().slice(0, 10);
 
 /** today/week/total in seconds + streak.
@@ -20,7 +23,11 @@ async function getStats(userId) {
     const k = dayKey(s.createdAt);
     if (k === dayKey(now)) today += s.focusSeconds;
     if (now - s.createdAt < 7 * DAY) week += s.focusSeconds;
+<<<<<<< HEAD
     if (s.focusSeconds >= MIN_COUNT_SECONDS) days.add(k); // sessions under 1 minute never count for the streak
+=======
+    if (s.focusSeconds > 0) days.add(k);
+>>>>>>> 3feda350acc954b87803260195aae795a5a6fc95
     if (s.emergencyUnlock) emerg.set(k, (emerg.get(k) || 0) + 1);
   }
   let streak = 0, penalty = 0;
