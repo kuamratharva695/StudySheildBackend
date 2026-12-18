@@ -31,11 +31,12 @@ Also: schedules (/schedule/*), rooms (/rooms/*), /leaderboard, /notifications/se
 Free-plan limits are OFF by default; set `ENFORCE_FREE_LIMITS=true` to enable them.
 Note: app-level "can't be uninstalled/closed" is enforced on the phone by the Android app (Accessibility + Device Admin); the server tracks the lock window and refuses early unlock.
 
-## PayU (real keys)
-- `.env`: `PAYU_MERCHANT_KEY`, `PAYU_SALT`, `PAYU_BASE_URL` (live: https://secure.payu.in), `PUBLIC_API_URL` (your https API URL), `MOCK_PAYMENTS=false`.
-- The signed PayU request (SHA512 hash) is built on THIS server in `POST /subscription/create-order` (field `payu`).
-  The salt is never in the app. `/subscription/verify` re-checks the txn with PayU `verify_payment` before enabling PRO.
-- Create-order body: `{plan, gateway: "payu"|"play", phone}` (phone required for PayU).
+## Cashfree (real keys)
+- `.env`: `CASHFREE_APP_ID`, `CASHFREE_SECRET_KEY`, `CASHFREE_ENV` (`sandbox` for test keys, `production` for live), `PUBLIC_API_URL` (your https API URL), `MOCK_PAYMENTS=false`.
+- `POST /subscription/create-order` creates the Cashfree order on THIS server (field `cashfree`: `checkoutUrl`, `returnUrl`). The secret key is never in the app.
+- `/subscription/verify` asks Cashfree for the order status and enables PRO only when it is `PAID` and the amount matches.
+- Create-order body: `{plan, gateway: "cashfree"|"play", phone}` (phone required for Cashfree).
+- The checkout page `GET /api/cashfree/checkout` is served from your own domain: whitelist that domain in the Cashfree dashboard for live mode.
 
 ## Firebase push (FCM HTTP v1)
 1. Firebase console > your project > Project settings > Service accounts > Generate new private key.

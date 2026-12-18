@@ -87,17 +87,13 @@ const getBlocked = asyncHandler(async (req, res) => {
 
 // ---------- 8. Achievements ----------
 const DEFS = [
-  { key: 'first_focus', title: 'First Focus', subtitle: '30 Minutes Completed' },
-  { key: 'streak_7', title: '7 Day Streak', subtitle: 'Unlocked' },
-  { key: 'no_distraction', title: 'No Distraction Master', subtitle: '100% Focus Score' },
+  { key: 'first_focus', title: 'First Focus', subtitle: '30 Minutes Completed', hint: 'Study 30 minutes in one session' },
+  { key: 'streak_7', title: '7 Day Streak', subtitle: 'Unlocked', hint: 'Study at least 1 minute a day, 7 days in a row' },
+  { key: 'no_distraction', title: 'No Distraction Master', subtitle: '100% Focus Score', hint: 'Finish 3 timers at 100% without Emergency Unlock' },
 ];
 async function compute(userId) {
   const [st, sessions] = await Promise.all([getStats(userId), prisma.focusSession.findMany({ where: { userId }, orderBy: { createdAt: 'desc' }, take: 1000 })]);
-<<<<<<< HEAD
   const timed = sessions.filter((s) => s.mode !== 'stopwatch' && s.duration > 0 && s.focusSeconds >= 60);
-=======
-  const timed = sessions.filter((s) => s.mode !== 'stopwatch' && s.duration > 0 && s.focusSeconds > 0);
->>>>>>> 3feda350acc954b87803260195aae795a5a6fc95
   const planned = timed.reduce((a, s) => a + s.duration * 60, 0);
   const done = timed.reduce((a, s) => a + Math.min(s.focusSeconds, s.duration * 60), 0);
   const focusScore = planned ? Math.min(100, Math.round((100 * done) / planned)) : null;
@@ -113,17 +109,22 @@ async function compute(userId) {
   }
   const today = new Date(); today.setHours(0, 0, 0, 0);
   const milestones = DEFS.map((d) => { const m = have.find((x) => x.key === d.key); return { ...d, unlocked: !!m, unlockedAt: m ? m.unlockedAt : null }; });
-<<<<<<< HEAD
   const latest = sessions.find((s) => s.focusSeconds >= 60);
+  // real numbers for the Achievements screen
+  const weekAgo = new Date(Date.now() - 7 * 86400000);
+  const counted = sessions.filter((s) => s.focusSeconds >= 60);
+  const sum = (list) => list.reduce((a, s) => a + s.focusSeconds, 0);
+  const firstEver = counted.length ? counted[counted.length - 1] : null; // sessions are newest first
   return {
+    todaySeconds: sum(sessions.filter((s) => s.createdAt >= today)),
+    weekSeconds: sum(sessions.filter((s) => s.createdAt >= weekAgo)),
+    sessionsCount: counted.length,
+    longestSessionSeconds: sessions.reduce((m, s) => Math.max(m, s.focusSeconds), 0),
+    firstSessionAt: firstEver ? firstEver.createdAt : null,
+    streakCountedToday: counted.some((s) => s.createdAt >= today), // today already counts for the streak
+    latestSeconds: latest ? latest.focusSeconds : 0,
     streak: st.streak, totalFocusSeconds: st.total, focusScore, milestoneCount: milestones.filter((m) => m.unlocked).length, milestones,
     todayBlocks: sessions.filter((s) => s.createdAt >= today && s.focusSeconds >= 60).length, latestMinutes: latest ? Math.floor(latest.focusSeconds / 60) : 0,
-=======
-  const latest = sessions.find((s) => s.focusSeconds > 0);
-  return {
-    streak: st.streak, totalFocusSeconds: st.total, focusScore, milestoneCount: milestones.filter((m) => m.unlocked).length, milestones,
-    todayBlocks: sessions.filter((s) => s.createdAt >= today && s.focusSeconds > 0).length, latestMinutes: latest ? Math.floor(latest.focusSeconds / 60) : 0,
->>>>>>> 3feda350acc954b87803260195aae795a5a6fc95
   };
 }
 const achievements = asyncHandler(async (req, res) => res.json(await compute(req.userId)));
