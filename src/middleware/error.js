@@ -1,7 +1,8 @@
 class HttpError extends Error {
-  constructor(status, message) {
+  constructor(status, message, code) {
     super(message);
     this.status = status;
+    this.code = code; // optional machine-readable code, e.g. 'SUSPENDED'
   }
 }
 const asyncHandler = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
@@ -15,6 +16,6 @@ const errorHandler = (err, req, res, next) => {
   if (err.code === 'P2002') return res.status(409).json({ message: 'Already exists' });
   const status = err.status || 500;
   if (status >= 500) console.error(err);
-  res.status(status).json({ message: status >= 500 ? 'Internal server error' : err.message });
+  res.status(status).json({ message: status >= 500 ? 'Internal server error' : err.message, ...(status < 500 && typeof err.code === 'string' ? { code: err.code } : {}) });
 };
 module.exports = { HttpError, asyncHandler, notFound, errorHandler };

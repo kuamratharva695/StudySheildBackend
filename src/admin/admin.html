@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Study Shield Admin</title>
+<style>
+:root{
+  --bg:#0b0d0b; --panel:#141714; --panel2:#1a1e1a; --line:#272c27;
+  --ink:#eef2ec; --muted:#8e978c; --green:#7ED957; --gold:#FFD400; --red:#ff6b6b; --blue:#6cb7ff;
+  --radius:14px;
+}
+*{box-sizing:border-box}
+html{color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+.hidden{display:none!important}
+
+/* ---------- login ---------- */
+#gate{min-height:100vh;display:grid;place-items:center;padding:24px}
+.gate-card{width:100%;max-width:380px;background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:28px}
+.gate-card h1{margin:0 0 4px;font-size:24px}
+.gate-card p{margin:0 0 20px;color:var(--muted)}
+.err{color:var(--red);min-height:20px;margin:10px 0 0;font-size:14px}
+
+/* ---------- controls ---------- */
+input,select{width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:11px 12px}
+input::placeholder{color:#5f685d}
+label{display:block;font-size:13px;color:var(--muted);margin:0 0 5px}
+.btn{background:var(--green);color:#0b1a07;border:0;border-radius:10px;padding:10px 16px;font-weight:700;cursor:pointer}
+.btn:hover{filter:brightness(1.07)}
+.btn:disabled{opacity:.5;cursor:default}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line);font-weight:600}
+.btn.ghost:hover{border-color:#3b423b}
+.btn.warn{background:transparent;color:var(--gold);border:1px solid #4a4210}
+.btn.danger{background:transparent;color:var(--red);border:1px solid #4d2222}
+.btn.sm{padding:6px 10px;font-size:13px;border-radius:8px}
+
+/* ---------- layout ---------- */
+header{position:sticky;top:0;z-index:5;background:rgba(11,13,11,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar{max-width:1100px;margin:0 auto;padding:12px 18px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.brand{font-weight:800;font-size:18px;letter-spacing:.2px}
+.brand b{color:var(--gold);background:#2b2500;border-radius:8px;padding:1px 8px;margin-left:6px;font-size:13px}
+nav{display:flex;gap:4px;margin-left:8px}
+nav button{background:transparent;border:0;border-radius:9px;padding:8px 14px;color:var(--muted);font-weight:600;cursor:pointer}
+nav button[aria-selected="true"]{background:var(--panel2);color:var(--ink)}
+.spacer{flex:1}
+main{max-width:1100px;margin:0 auto;padding:20px 18px 80px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:22px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px}
+.stat span{display:block;color:var(--muted);font-size:13px}
+.stat strong{font-size:28px;font-weight:800}
+.stat.pro strong{color:var(--gold)}
+.stat.sus strong{color:var(--red)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px;margin-bottom:20px}
+.card h2{margin:0 0 14px;font-size:18px}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;align-items:end}
+.hint{color:var(--muted);font-size:13px;margin:10px 0 0}
+.made{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:#102010;border:1px solid #2b4d22;border-radius:12px;padding:12px 14px;margin-top:14px}
+.made code{font-size:22px;font-weight:800;letter-spacing:2px;color:var(--green)}
+
+/* ---------- tables ---------- */
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.tools input{max-width:320px}
+.tools select{max-width:170px}
+.wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+table{width:100%;border-collapse:collapse;min-width:680px}
+th,td{text-align:left;padding:11px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{color:var(--muted);font-weight:600;font-size:13px;background:var(--panel2);white-space:nowrap}
+tr:last-child td{border-bottom:0}
+td.act{white-space:nowrap;text-align:right}
+td.act .btn{margin-left:6px}
+.code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-weight:700;letter-spacing:1px}
+.sub{display:block;color:var(--muted);font-size:12.5px}
+.badge{display:inline-block;border-radius:20px;padding:2px 10px;font-size:12.5px;font-weight:700}
+.b-active{background:#16301a;color:var(--green)}
+.b-off,.b-expired{background:#2c2c2c;color:#b4b4b4}
+.b-full{background:#2b2500;color:var(--gold)}
+.b-pro{background:#2b2500;color:var(--gold)}
+.b-sus{background:#3a1717;color:var(--red)}
+.b-free{background:#222;color:#aaa}
+.empty{padding:26px;text-align:center;color:var(--muted)}
+.more{text-align:center;margin-top:14px}
+
+/* ---------- modal + toast ---------- */
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.65);display:grid;place-items:center;padding:20px;z-index:20}
+.sheet{width:100%;max-width:520px;max-height:80vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px}
+.sheet h3{margin:0 0 12px}
+.sheet .row{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line)}
+.sheet .row:last-child{border-bottom:0}
+.sheet .foot{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+#toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#1f2a1f;border:1px solid #35523a;color:var(--ink);padding:10px 18px;border-radius:12px;z-index:30;max-width:90vw}
+#toast.bad{background:#2d1717;border-color:#613030}
+@media (prefers-reduced-motion:no-preference){#toast{transition:opacity .2s}}
+</style>
+</head>
+<body>
+
+<section id="gate">
+  <div class="gate-card">
+    <h1>Study Shield Admin</h1>
+    <p>Enter the admin key to continue.</p>
+    <label for="key">Admin key</label>
+    <input id="key" type="password" autocomplete="current-password" placeholder="ADMIN_KEY from your server">
+    <p class="err" id="gateErr" role="alert"></p>
+    <button class="btn" id="enter" style="width:100%;margin-top:6px">Open panel</button>
+  </div>
+</section>
+
+<div id="app" class="hidden">
+  <header>
+    <div class="bar">
+      <div class="brand">Study Shield <b>ADMIN</b></div>
+      <nav role="tablist">
+        <button role="tab" id="tab-codes" aria-selected="true" data-tab="codes">Redeem codes</button>
+        <button role="tab" id="tab-users" aria-selected="false" data-tab="users">Users</button>
+      </nav>
+      <div class="spacer"></div>
+      <button class="btn ghost sm" id="logout">Lock panel</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="stats" id="stats"></div>
+
+    <!-- ===== Redeem codes ===== -->
+    <section id="view-codes">
+      <div class="card">
+        <h2>Make a redeem code</h2>
+        <div class="form">
+          <div><label for="cCode">Code (leave empty to auto-generate)</label><input id="cCode" placeholder="e.g. DIWALI30" maxlength="40" autocapitalize="characters"></div>
+          <div><label for="cDays">PRO lasts (days)</label><input id="cDays" type="number" min="1" max="3650" value="30"></div>
+          <div><label for="cMax">How many users can use it</label><input id="cMax" type="number" min="1" value="1"></div>
+          <div><label for="cExp">Code expires on (optional)</label><input id="cExp" type="date"></div>
+          <div><label for="cNote">Note (only you see it)</label><input id="cNote" maxlength="120" placeholder="e.g. Instagram giveaway"></div>
+          <div><button class="btn" id="cMake" style="width:100%">Create code</button></div>
+        </div>
+        <p class="hint">Each user can use one code only once. If the user already has PRO, the days are added after the current end date. A code with an expiry date stops working at the end of that day (India time).</p>
+        <div class="made hidden" id="made"><span>New code</span><code id="madeCode"></code><button class="btn ghost sm" id="madeCopy">Copy</button></div>
+      </div>
+
+      <div class="card">
+        <h2>All codes</h2>
+        <div class="wrap"><table>
+          <thead><tr><th>Code</th><th>PRO days</th><th>Used</th><th>Expires</th><th>Status</th><th></th></tr></thead>
+          <tbody id="codeRows"></tbody>
+        </table></div>
+      </div>
+    </section>
+
+    <!-- ===== Users ===== -->
+    <section id="view-users" class="hidden">
+      <div class="card">
+        <h2>Users</h2>
+        <div class="tools">
+          <input id="uQ" type="search" placeholder="Search name or email">
+          <select id="uFilter" aria-label="Filter"><option value="all">All users</option><option value="suspended">Suspended only</option></select>
+          <button class="btn ghost" id="uGo">Search</button>
+        </div>
+        <div class="wrap"><table>
+          <thead><tr><th>User</th><th>Joined</th><th>Plan</th><th>Status</th><th></th></tr></thead>
+          <tbody id="userRows"></tbody>
+        </table></div>
+        <div class="more"><span id="uCount" class="sub"></span><button class="btn ghost hidden" id="uMore">Load more</button></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div id="modal" class="hidden" role="dialog" aria-modal="true"><div class="sheet" id="sheet"></div></div>
+<div id="toast" class="hidden" role="status"></div>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var KEY = '';
+  var users = { items: [], total: 0, skip: 0 };
+
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function fmt(d) { return d ? new Date(d).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : '-'; }
+  function fmtDay(d) { return d ? new Date(d).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', year: 'numeric' }) : 'Never'; }
+
+  var toastT;
+  function toast(msg, bad) {
+    var t = $('toast'); t.textContent = msg; t.className = bad ? 'bad' : ''; t.classList.remove('hidden');
+    clearTimeout(toastT); toastT = setTimeout(function () { t.classList.add('hidden'); }, 3200);
+  }
+
+  function api(method, path, body) {
+    return fetch('/api/admin' + path, {
+      method: method,
+      headers: { 'Content-Type': 'application/json', 'x-admin-key': KEY },
+      body: body ? JSON.stringify(body) : undefined
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (d) {
+        if (r.status === 401 && KEY) { lock('Admin key was rejected. Enter it again.'); }
+        if (!r.ok) throw new Error(d.message || ('Request failed (' + r.status + ')'));
+        return d;
+      });
+    });
+  }
+  function run(p, okMsg) { return p.then(function (d) { if (okMsg) toast(okMsg); return d; }).catch(function (e) { toast(e.message, true); throw e; }); }
+
+  /* ---------- gate ---------- */
+  function lock(msg) {
+    KEY = ''; sessionStorage.removeItem('ssk');
+    $('app').classList.add('hidden'); $('gate').classList.remove('hidden');
+    $('gateErr').textContent = msg || ''; $('key').value = '';
+  }
+  function enter(k) {
+    KEY = k;
+    return api('GET', '/ping').then(function () {
+      sessionStorage.setItem('ssk', k);
+      $('gate').classList.add('hidden'); $('app').classList.remove('hidden');
+      loadAll();
+    }).catch(function (e) { if (KEY) { lock(e.message); } });
+  }
+  $('enter').onclick = function () { var k = $('key').value.trim(); if (k) enter(k); };
+  $('key').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('enter').click(); });
+  $('logout').onclick = function () { lock(''); };
+
+  /* ---------- tabs ---------- */
+  document.querySelectorAll('nav button').forEach(function (b) {
+    b.onclick = function () {
+      document.querySelectorAll('nav button').forEach(function (x) { x.setAttribute('aria-selected', x === b ? 'true' : 'false'); });
+      $('view-codes').classList.toggle('hidden', b.dataset.tab !== 'codes');
+      $('view-users').classList.toggle('hidden', b.dataset.tab !== 'users');
+      if (b.dataset.tab === 'users' && !users.items.length) loadUsers(true);
+    };
+  });
+
+  function loadAll() { loadStats(); loadCodes(); }
+
+  /* ---------- stats ---------- */
+  function loadStats() {
+    api('GET', '/overview').then(function (s) {
+      $('stats').innerHTML =
+        '<div class="stat"><span>Total users</span><strong>' + s.users + '</strong></div>' +
+        '<div class="stat pro"><span>PRO users now</span><strong>' + s.proUsers + '</strong></div>' +
+        '<div class="stat sus"><span>Suspended</span><strong>' + s.suspended + '</strong></div>' +
+        '<div class="stat"><span>Redeem codes</span><strong>' + s.codes + '</strong></div>';
+    }).catch(function () {});
+  }
+
+  /* ---------- codes ---------- */
+  var BADGE = { active: ['b-active', 'Active'], off: ['b-off', 'Disabled'], expired: ['b-expired', 'Expired'], full: ['b-full', 'All used'] };
+  function loadCodes() {
+    api('GET', '/codes').then(function (d) {
+      var rows = d.codes;
+      if (!rows.length) { $('codeRows').innerHTML = '<tr><td colspan="6" class="empty">No codes yet. Make your first one above.</td></tr>'; return; }
+      $('codeRows').innerHTML = rows.map(function (c) {
+        var b = BADGE[c.state];
+        return '<tr data-id="' + esc(c.id) + '" data-code="' + esc(c.code) + '">' +
+          '<td><span class="code">' + esc(c.code) + '</span>' + (c.note ? '<span class="sub">' + esc(c.note) + '</span>' : '') + '</td>' +
+          '<td>' + c.days + ' days</td>' +
+          '<td>' + c.usedCount + ' / ' + c.maxUses + '</td>' +
+          '<td>' + esc(fmtDay(c.expiresAt)) + '</td>' +
+          '<td><span class="badge ' + b[0] + '">' + b[1] + '</span></td>' +
+          '<td class="act">' +
+            '<button class="btn ghost sm" data-a="copy">Copy</button>' +
+            '<button class="btn ghost sm" data-a="uses">Users</button>' +
+            '<button class="btn warn sm" data-a="toggle" data-on="' + (c.active ? '1' : '0') + '">' + (c.active ? 'Disable' : 'Enable') + '</button>' +
+            '<button class="btn danger sm" data-a="del">Delete</button>' +
+          '</td></tr>';
+      }).join('');
+    }).catch(function (e) { toast(e.message, true); });
+  }
+
+  function copy(text) {
+    var done = function () { toast('Copied ' + text); };
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done, function () { toast('Copy failed', true); });
+    else { var t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); done(); } catch (e) { toast('Copy failed', true); } t.remove(); }
+  }
+
+  $('cMake').onclick = function () {
+    var days = parseInt($('cDays').value, 10), max = parseInt($('cMax').value, 10);
+    if (!(days >= 1) || !(max >= 1)) return toast('Enter days and number of users (1 or more)', true);
+    var body = { days: days, maxUses: max, note: $('cNote').value.trim() };
+    var code = $('cCode').value.trim(); if (code) body.code = code;
+    var exp = $('cExp').value; body.expiresAt = exp ? new Date(exp + 'T23:59:59+05:30').toISOString() : null;
+    $('cMake').disabled = true;
+    run(api('POST', '/codes', body)).then(function (d) {
+      $('madeCode').textContent = d.code.code; $('made').classList.remove('hidden');
+      $('cCode').value = ''; $('cNote').value = '';
+      toast('Code created'); loadCodes(); loadStats();
+    }).catch(function () {}).then(function () { $('cMake').disabled = false; });
+  };
+  $('madeCopy').onclick = function () { copy($('madeCode').textContent); };
+
+  $('codeRows').addEventListener('click', function (e) {
+    var btn = e.target.closest('button[data-a]'); if (!btn) return;
+    var tr = btn.closest('tr'), id = tr.dataset.id, code = tr.dataset.code, a = btn.dataset.a;
+    if (a === 'copy') copy(code);
+    if (a === 'toggle') run(api('PATCH', '/codes/' + id, { active: btn.dataset.on !== '1' }), btn.dataset.on === '1' ? 'Code disabled' : 'Code enabled').then(loadCodes).catch(function () {});
+    if (a === 'del') {
+      if (!confirm('Delete code ' + code + '? Users who already used it keep their PRO.')) return;
+      run(api('DELETE', '/codes/' + id), 'Code deleted').then(function () { loadCodes(); loadStats(); }).catch(function () {});
+    }
+    if (a === 'uses') {
+      run(api('GET', '/codes/' + id + '/uses')).then(function (d) {
+        var list = d.uses.length ? d.uses.map(function (u) { return '<div class="row"><span>' + esc(u.name) + '<span class="sub">' + esc(u.email) + '</span></span><span class="sub">' + esc(fmt(u.usedAt)) + '</span></div>'; }).join('') : '<div class="empty">Nobody has used this code yet.</div>';
+        modal('<h3>Used by (' + esc(code) + ')</h3>' + list + '<div class="foot"><button class="btn ghost" data-close>Close</button></div>');
+      }).catch(function () {});
+    }
+  });
+
+  /* ---------- users ---------- */
+  function loadUsers(reset) {
+    if (reset) { users = { items: [], total: 0, skip: 0 }; $('userRows').innerHTML = ''; }
+    var q = encodeURIComponent($('uQ').value.trim()), f = $('uFilter').value;
+    api('GET', '/users?q=' + q + '&filter=' + f + '&skip=' + users.skip + '&take=30').then(function (d) {
+      users.items = users.items.concat(d.users); users.total = d.total; users.skip = users.items.length;
+      renderUsers();
+    }).catch(function (e) { toast(e.message, true); });
+  }
+  function renderUsers() {
+    if (!users.items.length) { $('userRows').innerHTML = '<tr><td colspan="5" class="empty">No users found.</td></tr>'; }
+    else $('userRows').innerHTML = users.items.map(function (u) {
+      var plan = u.isPro ? '<span class="badge b-pro">PRO</span><span class="sub">till ' + esc(u.expiry ? fmtDay(u.expiry) : 'lifetime') + '</span>' : '<span class="badge b-free">Free</span>';
+      var st = u.suspended ? '<span class="badge b-sus">Suspended</span>' + (u.suspendedReason ? '<span class="sub">' + esc(u.suspendedReason) + '</span>' : '') : '<span class="badge b-active">Active</span>';
+      return '<tr data-id="' + esc(u.id) + '" data-email="' + esc(u.email) + '" data-sus="' + (u.suspended ? '1' : '0') + '">' +
+        '<td>' + esc(u.name) + '<span class="sub">' + esc(u.guest ? 'Guest account' : u.email) + '</span></td>' +
+        '<td>' + esc(fmtDay(u.createdAt)) + '</td><td>' + plan + '</td><td>' + st + '</td>' +
+        '<td class="act">' +
+          '<button class="btn ' + (u.suspended ? 'ghost' : 'warn') + ' sm" data-a="sus">' + (u.suspended ? 'Unsuspend' : 'Suspend') + '</button>' +
+          '<button class="btn danger sm" data-a="del">Delete data</button>' +
+        '</td></tr>';
+    }).join('');
+    $('uCount').textContent = users.items.length + ' of ' + users.total + ' shown';
+    $('uMore').classList.toggle('hidden', users.items.length >= users.total);
+  }
+  $('uGo').onclick = function () { loadUsers(true); };
+  $('uQ').addEventListener('keydown', function (e) { if (e.key === 'Enter') loadUsers(true); });
+  $('uFilter').onchange = function () { loadUsers(true); };
+  $('uMore').onclick = function () { loadUsers(false); };
+
+  $('userRows').addEventListener('click', function (e) {
+    var btn = e.target.closest('button[data-a]'); if (!btn) return;
+    var tr = btn.closest('tr'), id = tr.dataset.id, email = tr.dataset.email, isSus = tr.dataset.sus === '1';
+    if (btn.dataset.a === 'sus') {
+      if (isSus) { run(api('POST', '/users/' + id + '/suspend', { suspended: false }), 'User unsuspended').then(function () { loadUsers(true); loadStats(); }).catch(function () {}); return; }
+      modal('<h3>Suspend this user?</h3><p class="sub" style="margin:0 0 12px">' + esc(email) + '<br>When they open the app or log in, they will see "Your ID is suspended".</p>' +
+        '<label for="sReason">Reason (only you see it)</label><input id="sReason" maxlength="200" placeholder="optional">' +
+        '<div class="foot"><button class="btn ghost" data-close>Cancel</button><button class="btn warn" id="sGo">Suspend</button></div>');
+      $('sGo').onclick = function () {
+        run(api('POST', '/users/' + id + '/suspend', { suspended: true, reason: $('sReason').value.trim() }), 'User suspended').then(function () { closeModal(); loadUsers(true); loadStats(); }).catch(function () {});
+      };
+    }
+    if (btn.dataset.a === 'del') {
+      modal('<h3>Delete this user forever?</h3><p class="sub" style="margin:0 0 12px">' + esc(email) + '<br>All their data (focus history, settings, subscription, payments, rooms) is erased from the database. This cannot be undone.</p>' +
+        '<label for="dType">Type DELETE to confirm</label><input id="dType" autocomplete="off">' +
+        '<div class="foot"><button class="btn ghost" data-close>Cancel</button><button class="btn danger" id="dGo">Delete permanently</button></div>');
+      $('dGo').onclick = function () {
+        if ($('dType').value.trim() !== 'DELETE') return toast('Type DELETE first', true);
+        run(api('DELETE', '/users/' + id), 'User deleted').then(function () { closeModal(); loadUsers(true); loadStats(); }).catch(function () {});
+      };
+    }
+  });
+
+  /* ---------- modal ---------- */
+  function modal(html) { $('sheet').innerHTML = html; $('modal').classList.remove('hidden'); var i = $('sheet').querySelector('input'); if (i) i.focus(); }
+  function closeModal() { $('modal').classList.add('hidden'); $('sheet').innerHTML = ''; }
+  $('modal').addEventListener('click', function (e) { if (e.target === $('modal') || e.target.hasAttribute('data-close')) closeModal(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeModal(); });
+
+  /* ---------- start ---------- */
+  var saved = sessionStorage.getItem('ssk');
+  if (saved) enter(saved);
+})();
+</script>
+</body>
+</html>

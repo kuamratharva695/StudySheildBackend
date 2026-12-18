@@ -13,8 +13,9 @@ module.exports = asyncHandler(async (req, res, next) => {
   } catch {
     throw new HttpError(401, 'Unauthorized');
   }
-  const u = await prisma.user.findUnique({ where: { id: payload.sub }, select: { id: true, email: true } });
+  const u = await prisma.user.findUnique({ where: { id: payload.sub }, select: { id: true, email: true, suspended: true } });
   if (!u) throw new HttpError(401, 'Unauthorized');
+  if (u.suspended) throw new HttpError(403, 'Your ID is suspended', 'SUSPENDED');
   req.userId = u.id;
   req.userEmail = u.email;
   next();

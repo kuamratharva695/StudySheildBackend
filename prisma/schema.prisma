@@ -14,6 +14,10 @@ model User {
   passwordHash String
   photo        String   @default("")
   fcmToken     String?
+  suspended        Boolean?  @default(false) // optional on purpose: old users in MongoDB do not have this field yet
+  suspendedReason  String?
+  suspendedAt      DateTime?
+  permissions      Json?     // permissions the user already allowed in the app, e.g. ["usage","overlay"]
   createdAt    DateTime @default(now())
 
   sessions     FocusSession[]
@@ -29,6 +33,7 @@ model User {
   blockedLogs  BlockedLog[]
   milestones   Milestone[]
   giftClaim    GiftClaim?
+  redeemUses   RedeemUse[]
 
   @@map("users")
 }
@@ -122,7 +127,7 @@ model Payment {
   txnid            String  @unique
   plan             String
   amount           Int
-  gateway          String  @default("payu")
+  gateway          String  @default("cashfree")
   status           String  @default("pending")
   gatewayPaymentId String?
   user             User    @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -213,4 +218,33 @@ model GiftClaim {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("gift_claims")
+}
+
+// Redeem codes made by the admin panel. days = how long PRO lasts, maxUses = how many different users can use it.
+model RedeemCode {
+  id        String      @id @default(auto()) @map("_id") @db.ObjectId
+  code      String      @unique
+  days      Int
+  maxUses   Int
+  usedCount Int         @default(0)
+  expiresAt DateTime?
+  active    Boolean     @default(true)
+  note      String      @default("")
+  createdAt DateTime    @default(now())
+  uses      RedeemUse[]
+
+  @@map("redeem_codes")
+}
+
+model RedeemUse {
+  id     String     @id @default(auto()) @map("_id") @db.ObjectId
+  codeId String     @db.ObjectId
+  userId String     @db.ObjectId
+  usedAt DateTime   @default(now())
+  code   RedeemCode @relation(fields: [codeId], references: [id], onDelete: Cascade)
+  user   User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([codeId, userId])
+  @@index([userId])
+  @@map("redeem_uses")
 }

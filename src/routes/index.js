@@ -10,14 +10,22 @@ const R = require('../controllers/rooms');
 const S = require('../controllers/subscription');
 const N = require('../controllers/notifications');
 const X = require('../controllers/extras');
+const CF = require('../services/cashfree');
+const RD = require('../controllers/redeem');
+const AD = require('../controllers/admin');
+const adminAuth = require('../middleware/admin');
 
 const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 50, standardHeaders: true, legacyHeaders: false, message: { message: 'Too many attempts, try later' } });
 
+const adminLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 30, skipSuccessfulRequests: true, standardHeaders: true, legacyHeaders: false, message: { message: 'Too many wrong attempts, try later' } });
+const redeemLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 15, keyGenerator: (req) => String(req.userId || 'x'), standardHeaders: true, legacyHeaders: false, message: { message: 'Too many tries, please wait a few minutes' } });
+
 router.get('/health', (req, res) => res.json({ ok: true }));
 
-// PayU redirect targets (the app's WebView intercepts these; server re-verifies with PayU in /subscription/verify)
-router.all('/payu/success', (req, res) => res.type('html').send('<h3>Payment received. You can return to the app.</h3>'));
-router.all('/payu/failure', (req, res) => res.type('html').send('<h3>Payment failed. You can return to the app.</h3>'));
+// Cashfree: checkout page opened by the app's WebView, and the return page (the WebView intercepts it; the server re-verifies with Cashfree in /subscription/verify)
+router.get('/cashfree/checkout', CF.checkoutPage);
+router.post('/cashfree/webhook', S.webhook);
+router.all('/cashfree/return', (req, res) => res.type('html').send('<h3>Payment submitted. You can return to the app.</h3>'));
 
 // Auth
 router.post('/auth/register', authLimiter, validate(A.registerSchema), A.register);
@@ -31,6 +39,8 @@ router.get('/user/profile', auth, U.profile);
 router.put('/user/profile', auth, validate(U.updateSchema), U.update);
 router.put('/user/fcm-token', auth, validate(U.fcmSchema), U.saveFcm);
 router.delete('/user', auth, U.remove);
+router.put('/user/permissions', auth, validate(U.permSchema), U.savePerms);
+router.get('/user/permissions', auth, U.getPerms);
 
 // Focus
 router.post('/focus/start', auth, validate(F.startSchema), F.start);
@@ -75,6 +85,22 @@ router.post('/subscription/create-order', auth, validate(S.orderSchema), S.creat
 router.post('/subscription/verify', auth, validate(S.verifySchema), S.verify);
 router.get('/subscription/status', auth, S.status);
 router.post('/subscription/cancel', auth, S.cancel);
+
+// Redeem code (user side)
+router.post('/redeem/apply', auth, redeemLimiter, validate(RD.applySchema), RD.apply);
+
+// Admin panel API (secret key in the x-admin-key header). The page itself is served at /admin
+router.use('/admin', adminLimiter, adminAuth);
+router.get('/admin/ping', (req, res) => res.json({ ok: true }));
+router.get('/admin/overview', AD.overview);
+router.get('/admin/users', validate(AD.usersQuery, 'query'), AD.listUsers);
+router.post('/admin/users/:id/suspend', validate(AD.suspendSchema), AD.suspend);
+router.delete('/admin/users/:id', AD.removeUser);
+router.get('/admin/codes', AD.listCodes);
+router.post('/admin/codes', validate(AD.createSchema), AD.createCode);
+router.patch('/admin/codes/:id', validate(AD.toggleSchema), AD.toggleCode);
+router.delete('/admin/codes/:id', AD.removeCode);
+router.get('/admin/codes/:id/uses', AD.codeUses);
 
 // Notifications
 router.post('/notifications/send', auth, validate(N.sendSchema), N.send);
