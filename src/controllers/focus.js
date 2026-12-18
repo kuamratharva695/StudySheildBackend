@@ -22,7 +22,7 @@ const historySchema = z.object({ days: z.coerce.number().int().min(1).max(365).o
 const start = asyncHandler(async (req, res) => {
   const { mode, strictLock } = req.body;
   const duration = Math.max(req.body.duration, req.body.durationSeconds ? Math.ceil(req.body.durationSeconds / 60) : 0);
-  if (config.enforceFreeLimits && strictLock && !(await isPro(req.userId))) throw new HttpError(403, 'Strict Lock is a PRO feature');
+  if (strictLock && !(await isPro(req.userId))) throw new HttpError(403, 'Strict Mode is a PRO feature. Upgrade to PRO.', 'PRO_REQUIRED');
   const s = await prisma.focusSession.create({ data: { userId: req.userId, mode, duration, strictLock } });
   res.status(201).json({ sessionId: s.id, session: session(s) });
 });

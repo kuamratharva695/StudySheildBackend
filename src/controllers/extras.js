@@ -1,7 +1,7 @@
 const { z } = require('zod');
 const prisma = require('../db');
 const { HttpError, asyncHandler } = require('../middleware/error');
-const { getStats } = require('../services/stats');
+const { getStats, isPro } = require('../services/stats');
 
 // ---------- 2. Onboarding ----------
 const str = z.string().trim().max(120).optional();
@@ -30,6 +30,8 @@ const stShape = (s) => Object.fromEntries(KEYS.map((k) => [k, s ? s[k] : DEF[k]]
 const getSettings = asyncHandler(async (req, res) => res.json(stShape(await prisma.settings.findUnique({ where: { userId: req.userId } }))));
 const saveSettings = asyncHandler(async (req, res) => {
   const data = Object.fromEntries(Object.entries(req.body).filter(([, v]) => v !== undefined));
+  // Strict Mode is PRO only: a free user can never switch it on (the app also opens the Upgrade screen)
+  if (data.strictLock === true && !(await isPro(req.userId))) throw new HttpError(403, 'Strict Mode is a PRO feature. Upgrade to PRO.', 'PRO_REQUIRED');
   const lock = await prisma.strictLock.findUnique({ where: { userId: req.userId } });
   if (lock && lock.active && lock.endsAt > new Date() && (data.strictLock === false || data.uninstallProtection === false || data.blockSplitScreen === false || data.blockFloatingWindow === false)) {
     throw new HttpError(403, 'Strict Lock is active. Settings are locked until the timer ends.');
@@ -46,6 +48,7 @@ const lockShape = (l) => {
 const lockOnSchema = z.object({ sessionId: z.string().min(1) });
 const lockOffSchema = z.object({ sessionId: z.string().optional(), emergency: z.boolean().optional().default(false) });
 const strictOn = asyncHandler(async (req, res) => {
+  if (!(await isPro(req.userId))) throw new HttpError(403, 'Strict Mode is a PRO feature. Upgrade to PRO.', 'PRO_REQUIRED');
   const s = await prisma.focusSession.findFirst({ where: { id: req.body.sessionId, userId: req.userId } });
   if (!s) throw new HttpError(404, 'Session not found');
   const endsAt = new Date(s.createdAt.getTime() + s.duration * 60000);
